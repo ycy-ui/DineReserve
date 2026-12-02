@@ -139,6 +139,13 @@ The diner demo is plain HTML/JS — just open `demo.html` in a browser, no serve
 | W12 | **REQ-1.9** users / roles / policy settings + the 27 non-functional requirements (latency budgets, security baseline, backup & restore, capacity) | `src/AdminService.php`, `bin/admin.php`, `bin/bench.php`, `bin/security-check.php`, `docs/08-nfr-validation.md` | ✅ |
 | W13 | **Pilot** one dinner service rehearsed end-to-end (bookings, waitlist offers, seating, walk-in, no-show, notifications, report, backup) + **code freeze** and v1.0-rc checklist | `src/PilotService.php`, `bin/pilot.php`, `tests/PilotTest.php`, `docs/09-pilot-runbook.md`, `docs/10-code-freeze.md` | ✅ |
 
+**Quick booking (`booking.html`)** — a Meituan-style, mobile-first 3-step flow for the diner side:
+pick a date (今天 / 明天 / 后天 or a calendar), pick a 30-minute time chip, set the party with a stepper,
+choose an area, then tap a table row and **立即预订**. A bottom sheet takes name + e-mail and the success
+card shows the 8-character reference, cut-off time and reminder promise. Two one-tap presets (今晚 19:00 /
+明天中午 12:00) skip the form for the common cases. It reuses the same demo engine as `demo.html`, so all
+rules (15-minute grid, 90-day window, turnover buffer, half-open conflicts) still apply.
+
 **Merchant login.** `POST /api/v1/admin/login` (demo accounts `manager@dinereserve.local` /
 `host@dinereserve.local` / `admin@dinereserve.local`, password `DemoPass123!`) returns an 8-hour
 bearer session; the merchant API accepts `Authorization: Bearer …` and derives capabilities from the

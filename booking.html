@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DineReserve · 快速订座</title>
+<style>
+  :root {
+    --yellow: #ffd100;
+    --yellow-deep: #ffc300;
+    --ink: #1a1a1a;
+    --ink-2: #444;
+    --muted: #8a8a8a;
+    --line: #eee;
+    --bg: #f5f5f5;
+    --card: #fff;
+    --red: #ff4d4f;
+    --green: #12a150;
+    --shadow: 0 2px 12px rgba(0, 0, 0, .06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif; }
+  body { padding-bottom: 86px; }
+
+  .phone { max-width: 520px; margin: 0 auto; background: var(--bg); min-height: 100vh; }
+
+  /* ---------- app bar ---------- */
+  .appbar {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--yellow); color: var(--ink);
+  }
+  .appbar a { color: var(--ink); text-decoration: none; font-size: 20px; line-height: 1; }
+  .appbar h1 { font-size: 17px; margin: 0; flex: 1; text-align: center; }
+  .appbar .util { font-size: 12px; font-weight: 600; opacity: .75; }
+
+  /* ---------- venue ---------- */
+  .venue {
+    display: flex; gap: 12px; padding: 14px; background: var(--card);
+    margin: 10px 12px 0; border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .venue img {
+    width: 92px; height: 92px; border-radius: 10px; object-fit: cover; flex: none;
+  }
+  .venue .meta { min-width: 0; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+  .venue h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+  .venue .rate { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .venue .rate b { color: #b3771a; }
+  .venue .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .venue .tags span {
+    font-size: 11px; color: #7a5c00; background: #fff6cc; border-radius: 4px; padding: 2px 6px;
+  }
+  .venue .addr { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- quick presets ---------- */
+  .quick { display: flex; gap: 8px; padding: 12px 12px 0; }
+  .quick button {
+    flex: 1; border: 0; border-radius: 10px; padding: 10px 8px; font-size: 13px; font-weight: 700;
+    background: #fff; color: var(--ink); box-shadow: var(--shadow); cursor: pointer;
+  }
+  .quick button b { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+
+  /* ---------- panel ---------- */
+  .panel { background: var(--card); margin: 10px 12px; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+  .panel h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .panel h3 + h3 { margin-top: 14px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips.time-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .chips.time-scroll::-webkit-scrollbar { display: none; }
+  .chips.time-scroll .chip { flex: none; }
+  .chip {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-2); border-radius: 8px;
+    padding: 9px 14px; font-size: 13.5px; cursor: pointer; min-width: 56px; text-align: center;
+  }
+  .chip small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .chip.active { background: var(--yellow); border-color: var(--yellow-deep); color: var(--ink); font-weight: 700; }
+  .chip:disabled { color: #c8c8c8; background: #fafafa; cursor: default; }
+
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .stepper button {
+    width: 40px; height: 38px; border: 0; background: #fff; font-size: 18px; color: var(--ink-2); cursor: pointer;
+  }
+  .stepper button:disabled { color: #ccc; }
+  .stepper output { width: 52px; text-align: center; font-size: 15px; font-weight: 700; }
+  .party-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+
+  .cta {
+    width: 100%; border: 0; border-radius: 12px; padding: 15px; margin-top: 14px;
+    background: var(--yellow); color: var(--ink); font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .cta:active { background: var(--yellow-deep); }
+
+  /* ---------- results ---------- */
+  .results { margin: 10px 12px; }
+  .results h3 { font-size: 13px; color: var(--muted); margin: 0 0 8px 2px; font-weight: 600; }
+  .table-row {
+    display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px;
+    padding: 12px; margin-bottom: 8px; box-shadow: var(--shadow); cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .table-row.selected { border-color: var(--yellow-deep); background: #fffdf2; }
+  .table-row .code { font-weight: 800; font-size: 16px; width: 52px; }
+  .table-row .info { flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink-2); }
+  .table-row .info b { font-size: 13px; color: var(--ink); }
+  .table-row .badge {
+    font-size: 11px; font-weight: 700; color: #7a5c00; background: #fff6cc;
+    padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+  }
+  .empty { background: #fff; border-radius: 12px; padding: 22px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 6px; }
+  .empty button {
+    margin-top: 12px; border: 0; background: var(--yellow); color: var(--ink);
+    padding: 11px 18px; border-radius: 10px; font-weight: 800; font-size: 13.5px; cursor: pointer;
+  }
+
+  /* ---------- bottom bar ---------- */
+  .bottombar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center;
+    gap: 12px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 12px rgba(0,0,0,.05);
+  }
+  .bottombar .sel { flex: 1; font-size: 12.5px; color: var(--muted); min-width: 0; }
+  .bottombar .sel b { display: block; font-size: 15px; color: var(--ink); }
+  .bottombar button {
+    border: 0; background: var(--yellow); color: var(--ink); font-size: 15px; font-weight: 800;
+    padding: 13px 26px; border-radius: 999px; cursor: pointer;
+  }
+
+  /* ---------- sheet ---------- */
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none;
+    transition: .18s; z-index: 40;
+  }
+  .mask.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff;
+    border-radius: 18px 18px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(102%); transition: .22s cubic-bezier(.3,.9,.4,1); max-height: 88vh; overflow: auto;
+  }
+  .sheet.show { transform: none; }
+  .sheet .grab { width: 40px; height: 4px; background: #ddd; border-radius: 2px; margin: -6px auto 12px; }
+  .sheet h2 { margin: 0 0 4px; font-size: 18px; }
+  .sheet .sum { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field input {
+    width: 100%; padding: 12px 12px; font-size: 15px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fafafa;
+  }
+  .field input:focus { outline: 2px solid var(--yellow); background: #fff; }
+  .error { color: var(--red); font-size: 12.5px; min-height: 18px; margin-bottom: 4px; }
+  .sheet .confirm {
+    width: 100%; border: 0; background: var(--yellow); color: var(--ink);
+    font-size: 16px; font-weight: 800; padding: 15px; border-radius: 12px; cursor: pointer;
+  }
+
+  /* ---------- success ---------- */
+  .success {
+    position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow: auto;
+    display: flex; flex-direction: column; padding: 26px 20px calc(30px + env(safe-area-inset-bottom));
+  }
+  .success .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--green); color: #fff;
+    display: grid; place-items: center; font-size: 30px; margin: 20px auto 12px; }
+  .success h2 { text-align: center; margin: 0 0 6px; font-size: 20px; }
+  .success p { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .ticket { background: #fff; border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
+  .ticket .ref { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 3px; margin: 4px 0 10px; }
+  .ticket dl { margin: 0; display: grid; grid-template-columns: 80px 1fr; gap: 8px 10px; font-size: 13px; }
+  .ticket dt { color: var(--muted); }
+  .ticket dd { margin: 0; color: var(--ink); }
+  .ticket .row { display: flex; gap: 10px; margin-top: 14px; }
+  .ticket .row button {
+    flex: 1; border-radius: 10px; padding: 12px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .ticket .row button.primary { background: var(--yellow); border-color: var(--yellow-deep); }
+  .toast {
+    position: fixed; left: 50%; bottom: 110px; transform: translate(-50%, 8px); z-index: 60;
+    background: rgba(26,26,26,.88); color: #fff; font-size: 13px; padding: 10px 16px;
+    border-radius: 10px; opacity: 0; transition: .2s; pointer-events: none; max-width: 88vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .foot { text-align: center; font-size: 11.5px; color: var(--muted); padding: 4px 0 10px; }
+  .foot a { color: var(--ink-2); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="appbar">
+    <a href="login.html" aria-label="返回入口">‹</a>
+    <h1>订座</h1>
+    <span class="util">DineReserve</span>
+  </header>
+
+  <section class="venue">
+    <img src="assets/demo/restaurant-hero.jpg" alt="餐厅内景" width="92" height="92">
+    <div class="meta">
+      <h2 id="venue-name">DineReserve Demo Restaurant</h2>
+      <div class="rate"><b>★ 4.8</b><span>326 条评价</span><span>· 氹仔</span><span>· 1.2km</span></div>
+      <div class="tags"><span>在线订座</span><span>60 桌</span><span>澳门币 120–260/人</span></div>
+      <div class="addr" id="venue-addr">Rua de Nam Keng, Taipa, Macau · 11:30–22:00</div>
+    </div>
+  </section>
+
+  <section class="quick" aria-label="快捷预订">
+    <button data-quick="tonight">今晚 19:00<b>2 人 · 一键查</b></button>
+    <button data-quick="tomorrow-noon">明天中午 12:00<b>2 人 · 一键查</b></button>
+  </section>
+
+  <section class="panel">
+    <h3>选择日期</h3>
+    <div class="chips" id="date-chips"></div>
+
+    <h3>选择时段</h3>
+    <div class="chips" id="time-chips"></div>
+
+    <h3>用餐人数</h3>
+    <div class="party-row">
+      <div class="stepper">
+        <button id="party-minus" aria-label="减少人数">−</button>
+        <output id="party-value">2</output>
+        <button id="party-plus" aria-label="增加人数">＋</button>
+      </div>
+      <span id="party-hint">最多 20 人，超过请联系餐厅</span>
+    </div>
+
+    <h3>区域偏好</h3>
+    <div class="chips" id="area-chips"></div>
+
+    <button class="cta" id="search">查看可选桌位</button>
+  </section>
+
+  <section class="results" id="results" hidden>
+    <h3 id="results-title">可选桌位</h3>
+    <div id="table-list"></div>
+  </section>
+
+  <section class="results" id="empty" hidden>
+    <div class="empty">
+      <b>该时段已满</b>
+      可以换一个时间，或加入候补，有人取消时优先通知你。
+      <br><button id="join-wait">加入候补</button>
+    </div>
+  </section>
+
+  <p class="foot">
+    静态演示 · 数据保存在本机浏览器 · <a href="demo.html">完整流程演示</a> · <a href="host.html">商家端</a>
+  </p>
+</div>
+
+<div class="bottombar" id="bottombar" hidden>
+  <div class="sel"><b id="sel-summary">—</b><span id="sel-meta"></span></div>
+  <button id="book-now">立即预订</button>
+</div>
+
+<div class="mask" id="mask"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="grab"></div>
+  <h2 id="sheet-title">确认预订</h2>
+  <p class="sum" id="sheet-summary">—</p>
+  <div class="field">
+    <label for="guest-name">姓名</label>
+    <input id="guest-name" type="text" autocomplete="name" maxlength="80" placeholder="例如 Chan Tai Man">
+  </div>
+  <div class="field">
+    <label for="guest-email">邮箱（接收确认与提醒）</label>
+    <input id="guest-email" type="email" autocomplete="email" maxlength="254" placeholder="guest@example.com">
+  </div>
+  <div class="error" id="sheet-error"></div>
+  <button class="confirm" id="confirm-booking">确认预订</button>
+</section>
+
+<section class="success" id="success" hidden>
+  <div class="ok">✓</div>
+  <h2>预订成功</h2>
+  <p>确认邮件与 24h / 2h 提醒将发送到你的邮箱</p>
+  <div class="ticket">
+    <div class="ref" id="ok-ref">—</div>
+    <dl>
+      <dt>桌位</dt><dd id="ok-table">—</dd>
+      <dt>时间</dt><dd id="ok-when">—</dd>
+      <dt>人数</dt><dd id="ok-party">—</dd>
+      <dt>截止</dt><dd id="ok-cutoff">—</dd>
+    </dl>
+    <div class="row">
+      <button class="primary" id="ok-again">再订一桌</button>
+      <button id="ok-copy">复制单号</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/demo/data.js"></script>
+<script src="assets/demo/engine.js"></script>
+<script>
+(() => {
+  'use strict';
+  const NS = window.DineReserveDemo;
+  const data = NS.data;
+  const engine = NS.Engine;
+  const policy = data.policy;
+  const $ = (id) => document.getElementById(id);
+
+  const todayISO = () => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  const addDays = (iso, days) => {
+    const d = new Date(iso + 'T12:00:00');
+    d.setDate(d.getDate() + days);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  const weekday = (iso) => ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(iso + 'T12:00:00').getDay()];
+  const AREA_ZH = { main: '大厅', window: '靠窗', terrace: '露台' };
+  const areaLabel = (key) => AREA_ZH[key] || data.areaLabels[key] || key;
+
+  const state = {
+    date: todayISO(),
+    time: '',
+    party: 2,
+    area: '',
+    tables: [],
+    selected: null,
+    search: null,
+  };
+
+  function toast(message, isError) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.toggle('err', !!isError);
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function fail(error) {
+    const message = (error && error.message) || '操作失败，请重试';
+    toast(message, true);
+  }
+
+  // ------------------------------------------------------------- date chips
+  function renderDates() {
+    const options = [
+      [todayISO(), '今天'],
+      [addDays(todayISO(), 1), '明天'],
+      [addDays(todayISO(), 2), '后天'],
+    ];
+    const wrap = $('date-chips');
+    wrap.innerHTML = options.map(([iso, label]) =>
+      `<button class="chip ${state.date === iso ? 'active' : ''}" data-date="${iso}">${label}<small>${weekday(iso)}</small></button>`
+    ).join('') + `<label class="chip" style="cursor:pointer">其他<small>选择日期</small>
+      <input type="date" id="date-other" value="${state.date}" style="position:absolute;opacity:0;width:1px;height:1px"></label>`;
+    wrap.querySelectorAll('[data-date]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.date = button.dataset.date;
+        state.selected = null;
+        renderDates();
+        renderTimes();
+        hideResults();
+      });
+    });
+    const other = $('date-other');
+    other.min = todayISO();
+    other.max = addDays(todayISO(), policy.maxDaysAhead);
+    other.addEventListener('change', () => {
+      if (!other.value) return;
+      state.date = other.value;
+      state.selected = null;
+      renderDates();
+      renderTimes();
+      hideResults();
+    });
+  }
+
+  // ------------------------------------------------------------- time chips
+  function timeSlots(dateISO) {
+    const groups = engine.buildTimeOptions(dateISO) || [];
+    const slots = [];
+    groups.forEach((group) => {
+      group.starts.forEach((start) => {
+        if (!slots.includes(start)) slots.push(start);
+      });
+    });
+    return slots.sort();
+  }
+
+  function renderTimes() {
+    let slots = timeSlots(state.date);
+    if (!slots.length && state.date === todayISO()) {
+      state.date = addDays(todayISO(), 1);
+      slots = timeSlots(state.date);
+      renderDates();
+    }
+    if (!slots.includes(state.time)) state.time = slots[0] || '';
+    const visible = slots.filter((slot) => Number(slot.slice(3, 5)) % 30 === 0);
+    const display = visible.length ? visible : slots;
+    if (state.time && !display.includes(state.time)) state.time = display[0] || '';
+    const wrap = $('time-chips');
+    wrap.innerHTML = display.map((slot) =>
+      `<button class="chip ${state.time === slot ? 'active' : ''}" data-time="${slot}">${slot}</button>`
+    ).join('');
+    if (!slots.length) {
+      wrap.innerHTML = '<span class="chip" style="cursor:default">该日期已无可订时段</span>';
+    }
+    wrap.classList.add('time-scroll');
+    wrap.querySelectorAll('[data-time]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.time = button.dataset.time;
+        state.selected = null;
+        renderTimes();
+        hideResults();
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ party/area
+  function renderParty() {
+    $('party-value').textContent = state.party;
+    $('party-minus').disabled = state.party <= policy.minPartySize;
+    $('party-plus').disabled = state.party >= policy.maxPartySize;
+  }
+
+  function renderAreas() {
+    const options = [['', '不限'], ...data.areaOrder.map((key) => [key, areaLabel(key)])];
+    $('area-chips').innerHTML = options.map(([key, label]) =>
+      `<button class="chip ${state.area === key ? 'active' : ''}" data-area="${key}">${label}</button>`
+    ).join('');
+    $('area-chips').querySelectorAll('[data-area]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.area = button.dataset.area;
+        renderAreas();
+        hideResults();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- results
+  function hideResults() {
+    $('results').hidden = true;
+    $('empty').hidden = true;
+    $('bottombar').hidden = true;
+  }
+
+  function runSearch() {
+    if (!state.time) { toast('请先选择时段', true); return; }
+    let result;
+    try {
+      result = engine.availability(state.date, state.time, state.party, state.area || null);
+    } catch (error) {
+      fail(error);
+      return;
+    }
+    state.search = result;
+    state.tables = result.tables || [];
+    state.selected = state.tables.length ? state.tables[0].id : null;
+    renderResults();
+    if (state.tables.length) {
+      $('table-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function renderResults() {
+    const has = state.tables.length > 0;
+    $('results').hidden = !has;
+    $('empty').hidden = has;
+    $('results-title').textContent = `可选桌位 · ${state.tables.length} 张 · ${state.date} ${state.time} · ${state.party} 人`;
+    $('table-list').innerHTML = state.tables.map((table) => `
+      <div class="table-row ${state.selected === table.id ? 'selected' : ''}" data-table="${table.id}" role="button" tabindex="0">
+        <div class="code">${table.code}</div>
+        <div class="info"><b>${table.seats} 座 · ${areaLabel(table.area)}</b><br>可订 · 免费预约 · 到店用餐</div>
+        <span class="badge">可订</span>
+      </div>`).join('');
+
+    $('table-list').querySelectorAll('[data-table]').forEach((row) => {
+      const choose = () => {
+        state.selected = Number(row.dataset.table);
+        renderResults();
+      };
+      row.addEventListener('click', choose);
+      row.addEventListener('keydown', (event) => { if (event.key === 'Enter') choose(); });
+    });
+
+    if (has && state.selected) {
+      const table = state.tables.find((item) => item.id === state.selected);
+      $('bottombar').hidden = false;
+      $('sel-summary').textContent = `${table.code} · ${table.seats} 座 · ${areaLabel(table.area)}`;
+      $('sel-meta').textContent = `${state.date} ${state.time} · ${state.party} 人 · 免费预约`;
+    } else {
+      $('bottombar').hidden = true;
+    }
+  }
+
+  // ------------------------------------------------------------------ sheet
+  function openSheet() {
+    if (!state.selected) { toast('请选择桌位', true); return; }
+    const table = state.tables.find((item) => item.id === state.selected);
+    $('sheet-summary').textContent = `${table.code} · ${table.seats} 座 · ${areaLabel(table.area)} · ${state.date} ${state.time} · ${state.party} 人`;
+    $('sheet-error').textContent = '';
+    $('sheet').hidden = false;
+    requestAnimationFrame(() => {
+      $('mask').classList.add('show');
+      $('sheet').classList.add('show');
+    });
+    setTimeout(() => $('guest-name').focus(), 220);
+  }
+
+  function closeSheet() {
+    $('mask').classList.remove('show');
+    $('sheet').classList.remove('show');
+    setTimeout(() => { $('sheet').hidden = true; }, 220);
+  }
+
+  function submitBooking() {
+    const name = $('guest-name').value.trim();
+    const email = $('guest-email').value.trim();
+    const errors = [];
+    if (!name) errors.push('请填写姓名');
+    if (!email) errors.push('请填写邮箱');
+    if (errors.length) { $('sheet-error').textContent = errors.join('；'); return; }
+
+    try {
+      const result = engine.createBooking({
+        date: state.date,
+        time: state.time,
+        party_size: state.party,
+        table_id: state.selected,
+        name,
+        email,
+      });
+      showSuccess(result.booking);
+    } catch (error) {
+      const details = error && error.details
+        ? Object.values(error.details).join('；')
+        : (error && error.message) || '预订失败';
+      $('sheet-error').textContent = details;
+      if (error && error.code === 'TABLE_TAKEN') {
+        closeSheet();
+        runSearch();
+      }
+    }
+  }
+
+  function showSuccess(booking) {
+    $('ok-ref').textContent = booking.reference;
+    $('ok-table').textContent = `${booking.table.code} · ${booking.table.seats} 座 · ${areaLabel(booking.table.area)}`;
+    $('ok-when').textContent = `${booking.date} ${booking.start}–${booking.end}`;
+    $('ok-party').textContent = `${booking.party_size} 人`;
+    $('ok-cutoff').textContent = booking.cutoff_at.replace('T', ' ').slice(0, 16).replace(/-/g, '/');
+    closeSheet();
+    $('success').hidden = false;
+    $('success').scrollTop = 0;
+  }
+
+  function resetToSearch() {
+    $('success').hidden = true;
+    state.selected = null;
+    hideResults();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ------------------------------------------------------------------ wire
+  $('party-minus').addEventListener('click', () => {
+    state.party = Math.max(policy.minPartySize, state.party - 1);
+    state.selected = null;
+    renderParty();
+    hideResults();
+  });
+  $('party-plus').addEventListener('click', () => {
+    state.party = Math.min(policy.maxPartySize, state.party + 1);
+    state.selected = null;
+    renderParty();
+    hideResults();
+  });
+  $('search').addEventListener('click', runSearch);
+  $('book-now').addEventListener('click', openSheet);
+  $('mask').addEventListener('click', closeSheet);
+  $('confirm-booking').addEventListener('click', submitBooking);
+  $('book-now').addEventListener('keydown', (e) => { if (e.key === 'Enter') openSheet(); });
+  $('ok-again').addEventListener('click', resetToSearch);
+  $('ok-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('ok-ref').textContent);
+      toast('单号已复制');
+    } catch (e) {
+      toast('复制失败，请手动记录单号', true);
+    }
+  });
+  $('join-wait').addEventListener('click', () => {
+    const name = $('guest-name').value.trim();
+    const email = $('guest-email').value.trim();
+    if (!name || !email) { openSheet(); return; }
+    try {
+      const entry = engine.joinWaitlist({ name, contact: email, party_size: state.party, date: state.date, time: state.time });
+      const waiting = (engine.listWaitlist() || []).filter((item) => item.date === state.date && item.status === 'WAITING');
+      const position = Math.max(1, waiting.findIndex((item) => item.id === entry.id) + 1);
+      toast('已加入候补，第 ' + position + ' 位');
+      closeSheet();
+    } catch (error) {
+      fail(error);
+    }
+  });
+
+  document.querySelectorAll('[data-quick]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.quick;
+      state.date = kind === 'tonight' ? todayISO() : addDays(todayISO(), 1);
+      state.party = 2;
+      state.area = '';
+      renderDates();
+      renderTimes();
+      renderAreas();
+      renderParty();
+      const preferred = kind === 'tonight' ? '19:00' : '12:00';
+      const slots = timeSlots(state.date);
+      state.time = slots.includes(preferred) ? preferred : (slots[0] || '');
+      renderTimes();
+      if (state.time) runSearch();
+      else toast('该日期已无可订时段', true);
+    });
+  });
+
+  // ------------------------------------------------------------------ boot
+  $('venue-name').textContent = data.restaurant.name;
+  $('venue-addr').textContent = data.restaurant.address + ' · 11:30–22:00';
+  const restaurant = data.restaurant;
+  document.querySelector('.venue .rate').innerHTML =
+    `<b>★ ${restaurant.rating}</b><span>${restaurant.reviewCount} 条评价</span><span>· 氹仔</span><span>· 1.2km</span>`;
+  renderDates();
+  renderTimes();
+  renderParty();
+  renderAreas();
+})();
+</script>
+</body>
+</html>
