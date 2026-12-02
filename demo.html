@@ -390,5 +390,199 @@
   });
 })();
 </script>
+<script>
+/* Round 2 — Meituan-style chips for date / time / party / area and a sticky
+   "continue" bar on the results screen. The native controls stay in the DOM and
+   remain the single source of truth, so app.js behaviour is unchanged. */
+(() => {
+  'use strict';
+
+  const setup = () => {
+    const dateInput = document.getElementById('search-date');
+    const timeSelect = document.getElementById('search-time');
+    const partySelect = document.getElementById('search-party');
+    const areaSelect = document.getElementById('search-area');
+    const form = document.getElementById('search-form');
+    const tablesHost = document.getElementById('results-tables');
+    const continueBtn = document.getElementById('table-continue');
+    if (!dateInput || !timeSelect || !partySelect || !areaSelect || !form) return;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const localISO = (offsetDays) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    };
+    const weekday = (iso) => ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(iso + 'T12:00:00').getDay()];
+    const emit = (el) => el.dispatchEvent(new Event('change', { bubbles: true }));
+
+    const hideField = (el) => {
+      const field = el.closest('.field');
+      if (field) field.classList.add('mt-hidden-field');
+    };
+
+    const addRow = (labelText, anchor) => {
+      const label = document.createElement('div');
+      label.className = 'mt-chips-label';
+      label.textContent = labelText;
+      const row = document.createElement('div');
+      row.className = 'mt-chips';
+      anchor.parentNode.insertBefore(label, anchor);
+      anchor.parentNode.insertBefore(row, anchor);
+      return row;
+    };
+
+    // ---- date chips -------------------------------------------------
+    hideField(dateInput);
+    const dateRow = addRow('选择日期', form.querySelector('.field-grid'));
+    const renderDates = () => {
+      const today = localISO(0);
+      const options = [
+        [today, '今天'], [localISO(1), '明天'], [localISO(2), '后天'],
+      ];
+      dateRow.innerHTML = options.map(([iso, label]) =>
+        `<button type="button" class="mt-chip ${dateInput.value === iso ? 'active' : ''}" data-date="${iso}">${label}<small>${weekday(iso)}</small></button>`
+      ).join('') + `<button type="button" class="mt-chip" data-date-pick="1">其他<small>选日期</small></button>`;
+      dateRow.querySelectorAll('[data-date]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          dateInput.value = chip.dataset.date;
+          emit(dateInput);
+          renderDates();
+        });
+      });
+      const pick = dateRow.querySelector('[data-date-pick]');
+      if (pick) pick.addEventListener('click', () => {
+        if (typeof dateInput.showPicker === 'function') { try { dateInput.showPicker(); return; } catch (e) {} }
+        dateInput.focus();
+        dateInput.click();
+      });
+    };
+    dateInput.addEventListener('change', renderDates);
+    renderDates();
+
+    // ---- time chips (30-minute steps) --------------------------------
+    hideField(timeSelect);
+    const timeRow = addRow('选择时段', dateRow.nextSibling);
+    const renderTimes = () => {
+      let values = [...timeSelect.options].map((o) => o.value).filter(Boolean);
+      const half = values.filter((v) => Number(v.slice(3, 5)) % 30 === 0);
+      const list = half.length ? half : values;
+      if (timeSelect.value && !list.includes(timeSelect.value)) list.unshift(timeSelect.value);
+      timeRow.innerHTML = list.length
+        ? list.map((v) => `<button type="button" class="mt-chip ${timeSelect.value === v ? 'active' : ''}" data-time="${v}">${v}</button>`).join('')
+        : '<span class="mt-chip" style="cursor:default">该日期已无时段</span>';
+      timeRow.querySelectorAll('[data-time]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          timeSelect.value = chip.dataset.time;
+          emit(timeSelect);
+          renderTimes();
+        });
+      });
+    };
+    timeSelect.addEventListener('change', renderTimes);
+    new MutationObserver(renderTimes).observe(timeSelect, { childList: true });
+    renderTimes();
+
+    // ---- party chips --------------------------------------------------
+    const partyField = partySelect.closest('.field');
+    if (partyField) partyField.classList.add('mt-hidden-field');
+    const partyRow = addRow('用餐人数', timeRow.nextSibling);
+    const partyOptions = [1, 2, 3, 4, 6, 8];
+    const renderParty = () => {
+      partyRow.innerHTML = partyOptions.map((n) =>
+        `<button type="button" class="mt-chip ${Number(partySelect.value) === n ? 'active' : ''}" data-party="${n}">${n} 人</button>`
+      ).join('');
+      partyRow.querySelectorAll('[data-party]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          partySelect.value = chip.dataset.party;
+          emit(partySelect);
+          renderParty();
+        });
+      });
+    };
+    partySelect.addEventListener('change', renderParty);
+    renderParty();
+
+    // ---- area chips ----------------------------------------------------
+    const areaField = areaSelect.closest('.field');
+    if (areaField) areaField.classList.add('mt-hidden-field');
+    const areaRow = addRow('区域偏好', partyRow.nextSibling);
+    const areaLabels = { '': '不限', main: '大厅', window: '靠窗', terrace: '露台' };
+    const renderArea = () => {
+      areaRow.innerHTML = Object.keys(areaLabels).map((value) =>
+        `<button type="button" class="mt-chip ${areaSelect.value === value ? 'active' : ''}" data-area="${value}">${areaLabels[value]}</button>`
+      ).join('');
+      areaRow.querySelectorAll('[data-area]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          areaSelect.value = chip.dataset.area;
+          emit(areaSelect);
+          renderArea();
+        });
+      });
+    };
+    areaSelect.addEventListener('change', renderArea);
+    renderArea();
+
+    // ---- sticky "continue" bar on the results screen --------------------
+    const bar = document.createElement('div');
+    bar.className = 'mt-bottom';
+    bar.hidden = true;
+    bar.innerHTML = '<div class="mt-bottom-info"><b id="mt-bar-title">选择桌位</b><span id="mt-bar-meta"></span></div>'
+      + '<button type="button" id="mt-bar-go">去预订</button>';
+    document.body.appendChild(bar);
+
+    const selectedLabel = () => {
+      const checked = tablesHost ? tablesHost.querySelector('input[type="radio"]:checked') : null;
+      if (!checked) return null;
+      const label = checked.closest('label') || checked.parentElement;
+      const code = label && label.querySelector('.tt-code');
+      const meta = label && label.querySelector('.tt-meta');
+      const group = label && label.closest('.area-group');
+      const area = group && group.querySelector('.area-heading');
+      const parts = [];
+      if (code) parts.push(code.textContent.trim());
+      if (meta) parts.push(meta.textContent.trim().replace('seats', '座'));
+      if (area) parts.push(area.textContent.replace(/\d+/g, '').trim());
+      return parts.length ? parts.join(' · ') : '已选桌位';
+    };
+
+    const syncBar = () => {
+      const onResults = document.body.getAttribute('data-screen') === 'results';
+      bar.hidden = !onResults;
+      if (!onResults) return;
+      const label = selectedLabel();
+      const title = document.getElementById('mt-bar-title');
+      const meta = document.getElementById('mt-bar-meta');
+      const go = document.getElementById('mt-bar-go');
+      if (label) {
+        title.textContent = label;
+        meta.textContent = '可预订 · 免费预约';
+        go.disabled = false;
+      } else {
+        title.textContent = '请选择桌位';
+        meta.textContent = '点选上方任一桌位';
+        go.disabled = true;
+      }
+    };
+
+    new MutationObserver(syncBar).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+    if (tablesHost) {
+      tablesHost.addEventListener('change', syncBar);
+      new MutationObserver(syncBar).observe(tablesHost, { childList: true, subtree: true });
+    }
+    document.getElementById('mt-bar-go').addEventListener('click', () => {
+      if (continueBtn && !continueBtn.disabled) continueBtn.click();
+    });
+    document.getElementById('mt-bar-go').disabled = true;
+    syncBar();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setup);
+  } else {
+    setup();
+  }
+})();
+</script>
 </body>
 </html>
