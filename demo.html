@@ -96,6 +96,10 @@
         <div class="card search-card">
           <h2 id="search-heading" data-screen-heading tabindex="-1">Find a table</h2>
           <p class="lead">Live availability for today up to 90 days ahead. Book in less than a minute.</p>
+          <div class="mt-quick" aria-label="Quick booking presets">
+            <button type="button" data-quick="tonight">今晚 19:00<small>2 人 · 一键查</small></button>
+            <button type="button" data-quick="tomorrow">明天中午 12:00<small>2 人 · 一键查</small></button>
+          </div>
           <form id="search-form" novalidate>
             <div class="field-grid">
               <div class="field">
@@ -328,5 +332,63 @@
 <script src="assets/demo/data.js"></script>
 <script src="assets/demo/engine.js"></script>
 <script src="assets/demo/app.js"></script>
+<script>
+/* One-tap presets: fill the existing search form and submit it. */
+(() => {
+  'use strict';
+  /* On phones the venue card is only shown on the search screen; make the initial
+     state explicit so the restaurant header is visible before the first search. */
+  if (!document.body.hasAttribute('data-screen')) {
+    document.body.setAttribute('data-screen', 'search');
+  }
+
+  const dateInput = document.getElementById('search-date');
+  const timeSelect = document.getElementById('search-time');
+  const partySelect = document.getElementById('search-party');
+  const areaSelect = document.getElementById('search-area');
+  const form = document.getElementById('search-form');
+  if (!dateInput || !timeSelect || !form) return;
+
+  const localISO = (offsetDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+
+  const nearestTime = (preferred) => {
+    const options = [...timeSelect.options].map((o) => o.value).filter(Boolean);
+    if (!options.length) return '';
+    if (options.includes(preferred)) return preferred;
+    return options.find((value) => value > preferred) || options[options.length - 1];
+  };
+
+  const submit = () => {
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  };
+
+  const runPreset = (dayOffset, preferred) => {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      dateInput.value = localISO(dayOffset);
+      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+      const time = nearestTime(preferred);
+      if (!time) { dayOffset = 1; continue; }
+      timeSelect.value = time;
+      timeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      if (partySelect) { partySelect.value = '2'; partySelect.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (areaSelect) areaSelect.value = '';
+      submit();
+      return;
+    }
+  };
+
+  document.querySelectorAll('[data-quick]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.dataset.quick === 'tonight') runPreset(0, '19:00');
+      else runPreset(1, '12:00');
+    });
+  });
+})();
+</script>
 </body>
 </html>

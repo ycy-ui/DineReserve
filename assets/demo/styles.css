@@ -1665,3 +1665,142 @@ h2[tabindex="-1"]:focus {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Meituan-inspired layer (2026-12)
+   Yellow primary actions, light-grey canvas, white rounded cards, one-tap
+   presets. Loaded last so it only overrides the tokens/shapes it needs; the
+   booking flow, screens and all behaviour stay exactly as before.
+   ========================================================================== */
+:root {
+  --bg: #f5f5f5;
+  --surface-soft: #fafafa;
+  --line: #ececec;
+  --line-strong: #dcdcdc;
+  --brand-soft: #fff6cc;
+  --brand-tint: #fffbea;
+  --brand-ink: #1a1a1a;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --focus: 0 0 0 3px rgba(255, 209, 0, 0.45);
+}
+
+body {
+  background: var(--bg);
+}
+
+/* top bar: yellow, dark text (Meituan header) */
+.topbar {
+  background: #ffd100;
+  border-bottom: 1px solid #f0c400;
+}
+
+.topbar .brand-name {
+  color: #1a1a1a;
+  font-weight: 800;
+}
+
+.topbar .brand-badge {
+  background: rgba(0, 0, 0, 0.08);
+  color: #1a1a1a;
+}
+
+.topbar .logo {
+  background: #1a1a1a;
+  color: #ffd100;
+}
+
+.topbar .btn-secondary {
+  background: #fff;
+  border-color: #e6e6e6;
+  color: #1a1a1a;
+}
+
+/* cards: flatter, rounder, app-like */
+.card {
+  border-color: #f0f0f0;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.search-card {
+  padding: 16px;
+}
+
+.search-card > h2 {
+  font-size: 19px;
+}
+
+/* forms: bigger touch targets, soft grey fields */
+.field input,
+.field select {
+  min-height: 46px;
+  background: #fafafa;
+  border-color: #ececec;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.field input:focus,
+.field select:focus {
+  background: #fff;
+  border-color: #ffc300;
+}
+
+/* primary CTA: yellow, bold dark label */
+.btn-primary {
+  background: #ffd100;
+  border-color: #ffc300;
+  color: #1a1a1a;
+  font-weight: 800;
+  min-height: 48px;
+}
+
+.btn-primary:hover {
+  background: #ffc300;
+  border-color: #ffc300;
+  color: #1a1a1a;
+}
+
+.btn-primary:focus-visible {
+  outline: 3px solid #ffe680;
+  outline-offset: 2px;
+}
+
+/* one-tap presets (added in demo.html) */
+.mt-quick {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 14px;
+}
+
+.mt-quick button {
+  flex: 1;
+  border: 1px solid #f0e2a0;
+  background: #fffdf2;
+  border-radius: 12px;
+  padding: 10px 8px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 13.5px;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+
+.mt-quick button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8a8a8a;
+  margin-top: 2px;
+}
+
+.mt-quick button:hover {
+  background: #fff7d6;
+  border-color: #ffc300;
+}
+
+.mt-quick button:active {
+  background: #ffefb3;
+}
