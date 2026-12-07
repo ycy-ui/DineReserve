@@ -146,10 +146,12 @@ user's strongest role. `GET /api/v1/admin/me` returns the caller, `POST /api/v1/
 The deployment token (`X-Admin-Token`) still works for scripts and CI.
 
 **Entry page** (`login.html`): choose the role before anything else — **diner** (no login, opens
-`demo.html`) or **merchant** (enter the admin token, opens `host.html` with the token pre-filled and
-validated through `GET /api/v1/admin/users`). The host console is a zero-build front-desk page:
-live floor plan with 5 s polling, seat / no-show / release, phone booking, waitlist entry and the daily
-occupancy / risk reports. Local demo token: `dev-admin-token`.
+`demo.html`) or **merchant** (sign in with an e-mail/password session or the deployment token, opens
+`host.html`). The merchant console is a zero-build **workbench** modelled on modern restaurant SaaS:
+a shift dashboard (bookings / seated / waiting / free tables / occupancy), tabs for the floor plan,
+bookings list, phone booking, reports and settings, a mobile bottom nav, tap-a-table action sheets
+(seat / no-show / release / build a phone booking), search, and 5-second polling that patches cards in
+place instead of re-rendering. Local demo token: `dev-admin-token`.
 
 **Offline demo mode.** GitHub Pages has no PHP runtime, so `host.html` probes `/api/v1/health` and, when no
 API answers, switches to a browser-only data layer (`assets/host/host-demo.js`) that reuses the diner demo
