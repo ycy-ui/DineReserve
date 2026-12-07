@@ -4,6 +4,22 @@ All notable changes to DineReserve are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 weeks refer to the 14-week plan in [`docs/02-architecture.md`](docs/02-architecture.md) and the Task 1 proposal.
 
+## [1.2.0] - 2026-12-07 — merchant workbench (王恩泽完成)
+
+### Changed
+- `host.html`: merchant console rebuilt as a restaurant-SaaS style workbench — five-card shift
+  dashboard (bookings, seated, waiting, free tables, occupancy), tabbed views (floor plan, bookings
+  list, phone booking, reports, more), mobile bottom navigation, tap-a-table action sheets
+  (seat / no-show / release / build a phone booking), search and keyboard shortcuts.
+- 5-second polling now patches table cards in place (keyed by table id) instead of re-rendering,
+  so refreshes no longer flicker or reset the scroll position; actions update optimistically.
+- `demo.html` / `assets/demo/styles.css`: Meituan-style diner booking (round 1 theme + round 2
+  date/time/party/area chips and a sticky continue bar).
+
+### Verified
+- Headless Chrome: 60 tables, seat / no-show / release, phone booking, bookings list, report cards,
+  search filter, demo mode and flicker-free polling.
+
 ## [1.0.0] - 2026-12-28 — v1.0 release
 
 ### Added (W14)
