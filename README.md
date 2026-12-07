@@ -161,6 +161,10 @@ release, phone booking, waitlist, occupancy and risk reports) and shows an "离�
 
 | W14 | **v1.0.0 release** — pilot findings triaged, docs finalised (release notes + user guide), clean-checkout verification, tag and release | `docs/11-release-notes-v1.0.md`, `docs/12-user-guide.md`, CHANGELOG 1.0.0 | ✅ |
 
+**Recent updates (2026-12, 王恩泽完成):** Meituan-style diner booking in `demo.html` (themed panels,
+date/time/party/area chips, sticky continue bar) and a rebuilt **merchant workbench** in `host.html`
+(shift dashboard, tabs, table action sheets, mobile bottom nav, flicker-free 5 s polling).
+
 **Status: v1.0.0 released** (2026-12-28). The live restaurant pilot is the next step; its findings will ship as a 1.0.x patch. See `CHANGELOG.md` and
 `docs/05-traceability.md`.
 
